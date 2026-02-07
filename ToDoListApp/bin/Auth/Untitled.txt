@@ -1,0 +1,471 @@
+package Auth;
+
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+
+public class TaskFrame extends JFrame {
+    private DefaultListModel<String> taskModel;
+    private DefaultListModel<String> completedModel;
+    private JList<String> taskList;
+    private JList<String> completedList;
+    private JTextField taskField;
+
+    public TaskFrame() {
+        setTitle("Task Manager");
+        setSize(600, 500);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout(10, 10));
+
+        Color deepBlue = new Color(10, 25, 50);
+        Color buttonBlue = new Color(30, 144, 255); // Dodger Blue
+        Font font = new Font("Arial", Font.PLAIN, 14);
+
+        // 🔹 Top input panel
+        JPanel topPanel = new JPanel(new BorderLayout(5, 5));
+        topPanel.setBackground(deepBlue);
+        topPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 0, 10));
+
+        taskField = new JTextField();
+        taskField.setFont(font);
+        taskField.setBackground(Color.WHITE);
+        taskField.setForeground(Color.BLACK);
+
+        JButton addButton = new JButton("Add Task");
+        addButton.setBackground(buttonBlue);
+        addButton.setForeground(Color.WHITE);
+        addButton.setFocusPainted(false);
+        addButton.setFont(font);
+
+        topPanel.add(taskField, BorderLayout.CENTER);
+        topPanel.add(addButton, BorderLayout.EAST);
+
+        // 🔹 Main panel
+        JPanel mainPanel = new JPanel(new GridLayout(1, 2, 10, 0));
+        mainPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        mainPanel.setBackground(deepBlue);
+
+        // 🔹 Active Tasks
+        taskModel = new DefaultListModel<>();
+        taskList = new JList<>(taskModel);
+        taskList.setFont(font);
+        JScrollPane taskScrollPane = new JScrollPane(taskList);
+        JPanel activePanel = new JPanel(new BorderLayout());
+        activePanel.setBackground(deepBlue);
+        JLabel activeLabel = new JLabel("Active Tasks", SwingConstants.CENTER);
+        activeLabel.setForeground(Color.WHITE);
+        activeLabel.setFont(font);
+        activePanel.add(activeLabel, BorderLayout.NORTH);
+        activePanel.add(taskScrollPane, BorderLayout.CENTER);
+
+        // 🔹 Completed Tasks
+        completedModel = new DefaultListModel<>();
+        completedList = new JList<>(completedModel);
+        completedList.setFont(font);
+        JScrollPane completedScrollPane = new JScrollPane(completedList);
+        JPanel completedPanel = new JPanel(new BorderLayout());
+        completedPanel.setBackground(deepBlue);
+        JLabel completedLabel = new JLabel("Completed Tasks", SwingConstants.CENTER);
+        completedLabel.setForeground(Color.WHITE);
+        completedLabel.setFont(font);
+        completedPanel.add(completedLabel, BorderLayout.NORTH);
+        completedPanel.add(completedScrollPane, BorderLayout.CENTER);
+
+        // Add both panels
+        mainPanel.add(activePanel);
+        mainPanel.add(completedPanel);
+
+        // ➕ Add Task Action
+        addButton.addActionListener(e -> {
+            String task = taskField.getText().trim();
+            if (!task.isEmpty()) {
+                taskModel.addElement(task);
+                taskField.setText("");
+            }
+        });
+
+        // ✅ Double-click to mark as complete
+        taskList.addMouseListener(new MouseAdapter() {
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    int index = taskList.locationToIndex(e.getPoint());
+                    if (index != -1) {
+                        String completedTask = taskModel.remove(index);
+                        completedModel.addElement(completedTask);
+                    }
+                }
+            }
+        });
+
+        // Add everything to the frame
+        add(topPanel, BorderLayout.NORTH);
+        add(mainPanel, BorderLayout.CENTER);
+
+        setVisible(true);
+    }
+}
+stting
+     package Auth;
+import java.sql.*;
+import Auth.DBconnect;
+
+
+import javax.swing.*;
+import java.awt.*;
+
+public class SettingsFrame extends JFrame {
+    private static final long serialVersionUID = 1L;
+
+    public SettingsFrame() {
+        setTitle("Settings");
+        setSize(600, 400);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setLocationRelativeTo(null);
+        String username = "guest"; // Replace with actual logged-in user
+
+        // 🎨 Colors
+        Color deepBlue = new Color(10, 25, 74);
+        Color white = Color.WHITE;
+        Color buttonBlue = new Color(75, 110, 175);
+
+        // Panel
+        JPanel panel = new JPanel(new GridLayout(3, 2, 10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        panel.setBackground(deepBlue);
+
+        // Theme label & dropdown
+        JLabel themeLabel = new JLabel("Theme:");
+        themeLabel.setForeground(white);
+        JComboBox<String> themeCombo = new JComboBox<>(new String[]{"Light", "Dark"});
+        themeCombo.setBackground(deepBlue);
+        themeCombo.setForeground(white);
+        themeCombo.setFocusable(false);
+
+        // Notification label & checkbox
+        JLabel notifLabel = new JLabel("Notifications:");
+        notifLabel.setForeground(white);
+        JCheckBox notifBox = new JCheckBox("Enable");
+        notifBox.setBackground(deepBlue);
+        notifBox.setForeground(white);
+        notifBox.setFocusable(false);
+
+        // Save button
+        JButton saveBtn = new JButton("Save Settings");
+        saveBtn.setBackground(buttonBlue);
+        saveBtn.setForeground(white);
+        saveBtn.setFocusPainted(false);
+
+        // Empty filler label (for grid alignment)
+        JLabel emptyLabel = new JLabel();
+        emptyLabel.setOpaque(true);
+        emptyLabel.setBackground(deepBlue);
+
+        // Add components to panel
+        panel.add(themeLabel);
+        panel.add(themeCombo);
+        panel.add(notifLabel);
+        panel.add(notifBox);
+        panel.add(emptyLabel);
+        panel.add(saveBtn);
+        try (Connection conn = DBconnect.connect()) {
+            String sql = "SELECT theme, notifications_enabled FROM user_settings WHERE username = ?";
+            PreparedStatement stmt = conn.prepareStatement(sql);
+            stmt.setString(1, username);
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                String theme = rs.getString("theme");
+                boolean notif = rs.getBoolean("notifications_enabled");
+
+                themeCombo.setSelectedItem(theme);
+                notifBox.setSelected(notif);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        // Add action
+        saveBtn.addActionListener(e -> {
+            String theme = (String) themeCombo.getSelectedItem();
+            boolean notif = notifBox.isSelected();
+
+            try (Connection conn = DBconnect.connect()) {
+                String sql = "INSERT INTO user_settings (username, theme, notifications_enabled) VALUES (?, ?, ?) " +
+                             "ON DUPLICATE KEY UPDATE theme = VALUES(theme), notifications_enabled = VALUES(notifications_enabled)";
+                PreparedStatement stmt = conn.prepareStatement(sql);
+                stmt.setString(1, username);
+                stmt.setString(2, theme);
+                stmt.setBoolean(3, notif);
+                stmt.executeUpdate();
+
+                JOptionPane.showMessageDialog(this,
+                    "✅ Settings saved:\n• Theme: " + theme + "\n• Notifications: " + (notif ? "Enabled" : "Disabled"),
+                    "Settings",
+                    JOptionPane.INFORMATION_MESSAGE);
+            } catch (SQLException ex) {
+                ex.printStackTrace();
+                JOptionPane.showMessageDialog(this, "❌ Failed to save settings.", "Database Error", JOptionPane.ERROR_MESSAGE);
+            }
+
+        });
+
+        setContentPane(panel);
+        getContentPane().setBackground(deepBlue); // Set full background
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            new SettingsFrame().setVisible(true);
+        });
+    }
+}
+
+setting-
+
+package Auth;
+
+import javax.swing.*;
+import java.awt.*;
+import java.sql.*;
+import Auth.DBconnect;
+
+@SuppressWarnings("unused")
+public class SettingsFrame extends JFrame {
+    private static final long serialVersionUID = 1L;
+    private String username;
+
+    public SettingsFrame(String username) {
+        this.username = username;
+        setTitle("Settings");
+        setSize(600, 500);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setLocationRelativeTo(null);
+        
+
+        // Colors
+        Color deepBlue = new Color(10, 25, 74);
+        Color white = Color.WHITE;
+        Color buttonBlue = new Color(75, 110, 175);
+
+        JPanel panel = new JPanel(new GridLayout(6, 2, 10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        panel.setBackground(deepBlue);
+
+        // Profile Labels
+        JLabel nameLabel = new JLabel("Full Name:");
+        nameLabel.setForeground(white);
+        JLabel emailLabel = new JLabel("Email:");
+        emailLabel.setForeground(white);
+        JLabel usernameLabel = new JLabel("Username:");
+        usernameLabel.setForeground(white);
+
+        JLabel nameValue = new JLabel();
+        nameValue.setForeground(white);
+        JLabel emailValue = new JLabel();
+        emailValue.setForeground(white);
+        JLabel userValue = new JLabel(username);
+        userValue.setForeground(white);
+
+        // Theme
+        JLabel themeLabel = new JLabel("Theme:");
+        themeLabel.setForeground(white);
+        JComboBox<String> themeCombo = new JComboBox<>(new String[]{"Light", "Dark"});
+        themeCombo.setBackground(deepBlue);
+        themeCombo.setForeground(white);
+        themeCombo.setFocusable(false);
+
+        // Notification
+        JLabel notifLabel = new JLabel("Notifications:");
+        notifLabel.setForeground(white);
+        JCheckBox notifBox = new JCheckBox("Enable");
+        notifBox.setBackground(deepBlue);
+        notifBox.setForeground(white);
+        notifBox.setFocusable(false);
+
+        // Save Button
+        JButton saveBtn = new JButton("Save Settings");
+        saveBtn.setBackground(buttonBlue);
+        saveBtn.setForeground(white);
+        saveBtn.setFocusPainted(false);
+
+        // Load user info & settings from DB
+        try (Connection conn = DBconnect.connect()) {
+            // 1️⃣ Load profile info
+        	String profileSQL = "SELECT name, email FROM users WHERE username = ?";
+            PreparedStatement profileStmt = conn.prepareStatement(profileSQL);
+            profileStmt.setString(1, username);
+            ResultSet profileRS = profileStmt.executeQuery();
+            if (profileRS.next()) {
+                nameValue.setText(profileRS.getString("name"));
+                emailValue.setText(profileRS.getString("email"));
+            }
+
+            // 2️⃣ Load user settings
+            String settingSQL = "SELECT theme, notifications_enabled FROM user_settings WHERE username = ?";
+            PreparedStatement settingStmt = conn.prepareStatement(settingSQL);
+            settingStmt.setString(1, username);
+            ResultSet settingRS = settingStmt.executeQuery();
+            if (settingRS.next()) {
+                themeCombo.setSelectedItem(settingRS.getString("theme"));
+                notifBox.setSelected(settingRS.getBoolean("notifications_enabled"));
+            }
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "⚠️ Could not load user data.", "Database Error", JOptionPane.ERROR_MESSAGE);
+            e.printStackTrace();
+        }
+
+        // Add all to panel
+        panel.add(nameLabel);      panel.add(nameValue);
+        panel.add(emailLabel);     panel.add(emailValue);
+        panel.add(usernameLabel);  panel.add(userValue);
+        panel.add(themeLabel);     panel.add(themeCombo);
+        panel.add(notifLabel);     panel.add(notifBox);
+        panel.add(new JLabel());   panel.add(saveBtn);
+
+        // Save action
+        saveBtn.addActionListener(e -> {
+            String theme = (String) themeCombo.getSelectedItem();
+            boolean notif = notifBox.isSelected();
+
+            try (Connection conn = DBconnect.connect()) {
+                String sql = "INSERT INTO user_settings (username, theme, notifications_enabled) VALUES (?, ?, ?) " +
+                             "ON DUPLICATE KEY UPDATE theme = VALUES(theme), notifications_enabled = VALUES(notifications_enabled)";
+                PreparedStatement stmt = conn.prepareStatement(sql);
+                stmt.setString(1, username);
+                stmt.setString(2, theme);
+                stmt.setBoolean(3, notif);
+                stmt.executeUpdate();
+
+                JOptionPane.showMessageDialog(this,
+                        "✅ Settings saved:\n• Theme: " + theme + "\n• Notifications: " + (notif ? "Enabled" : "Disabled"),
+                        "Settings", JOptionPane.INFORMATION_MESSAGE);
+            } catch (SQLException ex) {
+                ex.printStackTrace();
+                JOptionPane.showMessageDialog(this, "❌ Failed to save settings.", "Database Error", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+
+        setContentPane(panel);
+        getContentPane().setBackground(deepBlue);
+    }
+
+    // For Testing only
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new SettingsFrame("guest").setVisible(true));
+    }
+}
+
+task
+
+package Auth;
+
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+
+public class TaskFrame extends JFrame {
+	 private String username;
+    private DefaultListModel<String> taskModel;
+    private DefaultListModel<String> completedModel;
+    private JList<String> taskList;
+    private JList<String> completedList;
+    private JTextField taskField;
+
+    public TaskFrame(String loggedInUsername) {
+    	 this.username = username;
+        setTitle("Task Manager");
+        setSize(600, 500);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout(10, 10));
+
+        Color deepBlue = new Color(10, 25, 50);
+        Color buttonBlue = new Color(30, 144, 255); // Dodger Blue
+        Font font = new Font("Arial", Font.PLAIN, 14);
+
+        // 🔹 Top input panel
+        JPanel topPanel = new JPanel(new BorderLayout(5, 5));
+        topPanel.setBackground(deepBlue);
+        topPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 0, 10));
+
+        taskField = new JTextField();
+        taskField.setFont(font);
+        taskField.setBackground(Color.WHITE);
+        taskField.setForeground(Color.BLACK);
+
+        JButton addButton = new JButton("Add Task");
+        addButton.setBackground(buttonBlue);
+        addButton.setForeground(Color.WHITE);
+        addButton.setFocusPainted(false);
+        addButton.setFont(font);
+
+        topPanel.add(taskField, BorderLayout.CENTER);
+        topPanel.add(addButton, BorderLayout.EAST);
+
+        // 🔹 Main panel
+        JPanel mainPanel = new JPanel(new GridLayout(1, 2, 10, 0));
+        mainPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        mainPanel.setBackground(deepBlue);
+
+        // 🔹 Active Tasks
+        taskModel = new DefaultListModel<>();
+        taskList = new JList<>(taskModel);
+        taskList.setFont(font);
+        JScrollPane taskScrollPane = new JScrollPane(taskList);
+        JPanel activePanel = new JPanel(new BorderLayout());
+        activePanel.setBackground(deepBlue);
+        JLabel activeLabel = new JLabel("Active Tasks", SwingConstants.CENTER);
+        activeLabel.setForeground(Color.WHITE);
+        activeLabel.setFont(font);
+        activePanel.add(activeLabel, BorderLayout.NORTH);
+        activePanel.add(taskScrollPane, BorderLayout.CENTER);
+
+        // 🔹 Completed Tasks
+        completedModel = new DefaultListModel<>();
+        completedList = new JList<>(completedModel);
+        completedList.setFont(font);
+        JScrollPane completedScrollPane = new JScrollPane(completedList);
+        JPanel completedPanel = new JPanel(new BorderLayout());
+        completedPanel.setBackground(deepBlue);
+        JLabel completedLabel = new JLabel("Completed Tasks", SwingConstants.CENTER);
+        completedLabel.setForeground(Color.WHITE);
+        completedLabel.setFont(font);
+        completedPanel.add(completedLabel, BorderLayout.NORTH);
+        completedPanel.add(completedScrollPane, BorderLayout.CENTER);
+
+        // Add both panels
+        mainPanel.add(activePanel);
+        mainPanel.add(completedPanel);
+
+        // ➕ Add Task Action
+        addButton.addActionListener(e -> {
+            String task = taskField.getText().trim();
+            if (!task.isEmpty()) {
+                taskModel.addElement(task);
+                taskField.setText("");
+            }
+        });
+
+        // ✅ Double-click to mark as complete
+        taskList.addMouseListener(new MouseAdapter() {
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    int index = taskList.locationToIndex(e.getPoint());
+                    if (index != -1) {
+                        String completedTask = taskModel.remove(index);
+                        completedModel.addElement(completedTask);
+                    }
+                }
+            }
+        });
+
+        // Add everything to the frame
+        add(topPanel, BorderLayout.NORTH);
+        add(mainPanel, BorderLayout.CENTER);
+
+        setVisible(true);
+    }
+}
